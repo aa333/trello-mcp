@@ -120,9 +120,13 @@ async def test_write_tool_entity(httpx_mock, tmp_path, name, arguments, expected
         assert "test-key" not in str(request.url) and "test-token" not in str(request.url)
 
 
-async def test_entity_falls_back_to_ids_when_details_fail(httpx_mock):
+@pytest.mark.parametrize("failure", ["http_500", "network"])
+async def test_entity_falls_back_to_ids_when_details_fail(httpx_mock, failure):
     httpx_mock.add_response(method="PUT", json=CARD)
-    httpx_mock.add_response(method="GET", status_code=500)
+    if failure == "network":
+        httpx_mock.add_exception(httpx.ConnectError("unreachable"), method="GET")
+    else:
+        httpx_mock.add_response(method="GET", status_code=500)
     result = await call("update_card", {"card_id": "c1", "name": "Card"})
     assert result.isError is False
     assert result.structuredContent["entity"] == {

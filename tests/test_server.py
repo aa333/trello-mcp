@@ -1,3 +1,4 @@
+import httpx
 from mcp.shared.memory import create_connected_server_and_client_session
 
 from trello_mcp import server
@@ -50,3 +51,10 @@ async def test_read_only_tools_are_reads():
     read_only = {t.name for t in tools if t.annotations.readOnlyHint}
     assert all(name.startswith(("get_", "list_", "search_")) for name in read_only)
     assert len(read_only) == 14
+
+
+async def test_network_error_has_no_status_code(httpx_mock):
+    httpx_mock.add_exception(httpx.ConnectTimeout("timed out"))
+    result = await call("get_board", {"board_id": "b1"})
+    assert result.isError is True
+    assert result.structuredContent is None
