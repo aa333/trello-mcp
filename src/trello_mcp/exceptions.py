@@ -14,3 +14,7 @@ class TrelloNotFoundError(TrelloError):
 
 class TrelloRateLimitError(TrelloError):
     pass
+
+
+class TrelloDestructiveDisabledError(TrelloError):
+    pass

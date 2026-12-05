@@ -1,9 +1,11 @@
 import json
-from typing import Annotated, Any
+from typing import Annotated, Any, Callable
 
 from mcp import types
 from mcp.server.fastmcp import FastMCP
 
+from trello_mcp import guard
+from trello_mcp.config import destructives_disabled
 from trello_mcp.exceptions import TrelloError
 from trello_mcp.tools import attachments, boards, cards, checklists, labels, lists, members, search
 
@@ -31,14 +33,29 @@ def _error(exc: TrelloError) -> types.CallToolResult:
     )
 
 
-def _tool(*, read_only: bool, destructive: bool = False):
-    """Register a tool with MCP behavior annotations."""
+# Tools that are not registered when TRELLO_DISABLE_DESTRUCTIVES is on.
+GUARDED_TOOLS: set[str] = set()
+
+
+def _tool(*, read_only: bool, destructive: bool = False, guarded: bool | None = None):
+    """Register a tool with MCP behavior annotations.
+
+    `guarded` defaults to `destructive`; guarded tools are skipped when destructives are disabled.
+    """
     annotations = types.ToolAnnotations(
         readOnlyHint=read_only,
         # NOTE: The spec default for destructiveHint is true, so writes set it explicitly.
         destructiveHint=None if read_only else destructive,
     )
-    return mcp.tool(annotations=annotations)
+
+    def register(func: Callable[..., Any]) -> Callable[..., Any]:
+        if destructive if guarded is None else guarded:
+            GUARDED_TOOLS.add(func.__name__)
+            if destructives_disabled():
+                return func
+        return mcp.tool(annotations=annotations)(func)
+
+    return register
 
 
 # ── Boards ───────────────────────────────────────────────────────────────────
@@ -54,7 +71,7 @@ async def list_my_boards() -> types.CallToolResult:
         return _error(exc)
 
 
-@_tool(read_only=False, destructive=False)
+@_tool(read_only=False, destructive=False, guarded=True)
 async def create_board(
     name: Annotated[str, "Name for the new board"],
     description: Annotated[str, "Board description"] = "",
@@ -180,7 +197,7 @@ async def create_card(
         return _error(exc)
 
 
-@_tool(read_only=False, destructive=True)
+@_tool(read_only=False, destructive=True, guarded=False)
 async def update_card(
     card_id: Annotated[str, "The ID of the card to update"],
     name: Annotated[str | None, "New card title"] = None,
@@ -196,6 +213,7 @@ async def update_card(
 ) -> types.CallToolResult:
     """Update one or more fields on a Trello card."""
     try:
+        await guard.check_card_update(card_id, closed, label_ids, member_ids)
         result = await cards.update_card(
             card_id,
             name=name,

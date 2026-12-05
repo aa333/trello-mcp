@@ -30,6 +30,13 @@ class TrelloConfig:
         return TrelloConfig(api_key=api_key, token=token)
 
 
+def destructives_disabled() -> bool:
+    """Return True when TRELLO_DISABLE_DESTRUCTIVES is set to a true value."""
+    # NOTE: Read apart from TrelloConfig, so tool registration does not need credentials.
+    value = os.environ.get("TRELLO_DISABLE_DESTRUCTIVES", "")
+    return value.strip().lower() in {"1", "true", "yes", "on"}
+
+
 _config: TrelloConfig | None = None
 
 
