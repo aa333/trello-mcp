@@ -19,7 +19,7 @@ classifiers = [
 ]
 dependencies = [
     "httpx",
-    "mcp[cli]>=1.26.0",
+    "mcp[cli]>=1.26.0,<2",
 ]
 
 [project.optional-dependencies]

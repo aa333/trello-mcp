@@ -41,3 +41,9 @@ def test_config_is_frozen():
     cfg = TrelloConfig(api_key="k", token="t")
     with pytest.raises(AttributeError):
         cfg.api_key = "other"
+
+
+def test_repr_hides_credentials():
+    cfg = TrelloConfig(api_key="secret-key", token="secret-token")
+    assert "secret-key" not in repr(cfg)
+    assert "secret-token" not in repr(cfg)
