@@ -15,9 +15,10 @@ def _format(data: Any) -> str:
 
 
 def _ok(data: Any) -> types.CallToolResult:
+    # NOTE: MCP allows only objects as structured content, so lists go as text only.
     return types.CallToolResult(
         content=[types.TextContent(type="text", text=_format(data))],
-        structured_content=data,
+        structuredContent=data if isinstance(data, dict) else None,
     )
 
 
@@ -25,8 +26,8 @@ def _error(exc: TrelloError) -> types.CallToolResult:
     data = {"error": str(exc), "status_code": exc.status_code}
     return types.CallToolResult(
         content=[types.TextContent(type="text", text=_format(data))],
-        structured_content=data,
-        is_error=True,
+        structuredContent=data,
+        isError=True,
     )
 
 
