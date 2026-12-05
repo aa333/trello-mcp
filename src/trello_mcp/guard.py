@@ -13,15 +13,12 @@ def _blocked(action: str) -> TrelloDestructiveDisabledError:
 
 async def check_card_update(
     card_id: str,
-    closed: bool | None,
     label_ids: list[str] | None,
     member_ids: list[str] | None,
 ) -> None:
-    """Refuse card archiving and label or member removal when destructives are disabled."""
+    """Refuse label or member removal from a card when destructives are disabled."""
     if not destructives_disabled():
         return
-    if closed:
-        raise _blocked("Archiving a card")
     if label_ids is None and member_ids is None:
         return
 

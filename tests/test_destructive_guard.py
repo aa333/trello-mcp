@@ -5,7 +5,7 @@ from mcp.shared.memory import create_connected_server_and_client_session
 
 from trello_mcp import server
 
-GUARDED = {"delete_board", "delete_card_attachment", "archive_card", "create_board"}
+GUARDED = {"delete_board", "delete_card_attachment", "create_board"}
 CARD = {
     "id": "c1",
     "name": "Card",
@@ -57,7 +57,7 @@ async def test_off_allows_archive_via_update(httpx_mock):
 async def test_on_hides_guarded_tools():
     names = await list_tool_names()
     assert not GUARDED & names
-    assert "update_card" in names
+    assert {"update_card", "archive_card"} <= names
     assert len(names) == 28 - len(GUARDED)
 
 
@@ -70,11 +70,11 @@ async def test_on_refuses_guarded_calls(httpx_mock, name):
 
 
 @pytest.mark.usefixtures("destructives_disabled")
-async def test_on_refuses_archive_via_update(httpx_mock):
+async def test_on_allows_archive_via_update(httpx_mock):
+    httpx_mock.add_response(method="PUT", json={**CARD, "closed": True})
+    httpx_mock.add_response(method="GET", json=CARD, is_optional=True, is_reusable=True)
     result = await call("update_card", {"card_id": "c1", "closed": True})
-    assert result.isError is True
-    assert result.structuredContent["status_code"] == 403
-    assert not httpx_mock.get_requests()
+    assert result.isError is False
 
 
 @pytest.mark.usefixtures("destructives_disabled")

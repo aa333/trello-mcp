@@ -31,7 +31,7 @@ async def list_tools():
         return (await client.list_tools()).tools
 
 
-DESTRUCTIVE = {"delete_board", "delete_card_attachment", "archive_card", "update_card"}
+DESTRUCTIVE = {"delete_board", "delete_card_attachment", "update_card"}
 
 
 async def test_every_tool_has_annotations():

@@ -23,7 +23,7 @@ An MCP server for the Trello REST API. Manage boards, lists, cards, labels, chec
 | `create_card` | Create a new card in a list | write |
 | `update_card` | Update one or more fields on a card | destructive |
 | `move_card` | Move a card to a different list/board | write |
-| `archive_card` | Archive (close) a card | destructive |
+| `archive_card` | Archive (close) a card | write |
 | `get_card_comments` | Get all comments on a card | read |
 | `add_card_comment` | Add a comment to a card | write |
 | `get_card_attachments` | Get all attachments on a card | read |
@@ -93,9 +93,9 @@ Add to your `.mcp.json`:
 
 ### Disabling destructive actions
 
-With `TRELLO_DISABLE_DESTRUCTIVES=true`, these tools are not listed and cannot be called: `delete_board`, `delete_card_attachment`, `archive_card` and `create_board`.
+With `TRELLO_DISABLE_DESTRUCTIVES=true`, these tools are not listed and cannot be called: `delete_board`, `delete_card_attachment` and `create_board`. Archiving is reversible, so `archive_card` stays available.
 
-`update_card` stays available, but refuses to archive a card (`closed: true`) or to remove labels or members from it. A refused call returns an error result with `status_code` 403.
+`update_card` stays available, but refuses to remove labels or members from a card. A refused call returns an error result with `status_code` 403.
 
 ## Structured output
 

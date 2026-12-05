@@ -39,7 +39,7 @@ All have `readOnlyHint: false`.
 | `create_card` | Create a card in a list | `list_id: string`, `name: string`, `description?: string = ""`, `position?: string = "bottom"`, `due?: string \| null`, `label_ids?: string[] \| null`, `member_ids?: string[] \| null` | false | no |
 | `update_card` | Update card fields | `card_id: string`, and optional, all `null` by default: `name: string`, `description: string`, `closed: boolean`, `list_id: string`, `board_id: string`, `position: string`, `due: string`, `due_complete: boolean`, `label_ids: string[]`, `member_ids: string[]` | true | no (see below) |
 | `move_card` | Move a card to a list, optionally on another board | `card_id: string`, `list_id: string`, `board_id?: string \| null` | false | no |
-| `archive_card` | Archive (close) a card | `card_id: string` | true | yes |
+| `archive_card` | Archive (close) a card; reversible | `card_id: string` | false | no |
 | `add_card_comment` | Comment on a card | `card_id: string`, `text: string` | false | no |
 | `add_card_attachment` | Upload a file from the server's disk to a card | `card_id: string`, `file_path: string`, `name?: string \| null` | false | no |
 | `add_card_url_attachment` | Attach a URL to a card | `card_id: string`, `url: string`, `name?: string \| null` | false | no |
@@ -48,7 +48,7 @@ All have `readOnlyHint: false`.
 | `create_checklist` | Create a checklist on a card | `card_id: string`, `name: string` | false | no |
 | `add_checklist_item` | Add an item to a checklist | `checklist_id: string`, `name: string`, `checked?: boolean = false` | false | no |
 
-`update_card` is destructive because it can archive a card and replace its labels and members. With `TRELLO_DISABLE_DESTRUCTIVES=true` it stays listed but refuses `closed: true`, and refuses `label_ids` or `member_ids` that would drop an ID the card has now. A refused call is an error with `status_code` 403 and makes no write.
+`update_card` is destructive because it can replace a card's labels and members. With `TRELLO_DISABLE_DESTRUCTIVES=true` it stays listed but refuses `label_ids` or `member_ids` that would drop an ID the card has now. Archiving (`closed: true`) is allowed: it is reversible. A refused call is an error with `status_code` 403 and makes no write.
 
 ## Success output
 

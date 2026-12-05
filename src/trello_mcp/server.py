@@ -219,7 +219,7 @@ async def update_card(
 ) -> Annotated[types.CallToolResult, WriteResult]:
     """Update one or more fields on a Trello card."""
     try:
-        await guard.check_card_update(card_id, closed, label_ids, member_ids)
+        await guard.check_card_update(card_id, label_ids, member_ids)
         result = await cards.update_card(
             card_id,
             name=name,
@@ -252,7 +252,7 @@ async def move_card(
         return _error(exc)
 
 
-@_tool(read_only=False, destructive=True)
+@_tool(read_only=False, destructive=False)
 async def archive_card(
     card_id: Annotated[str, "The ID of the card to archive"],
 ) -> Annotated[types.CallToolResult, WriteResult]:
