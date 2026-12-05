@@ -17,14 +17,37 @@ async def test_get_success(httpx_mock):
     assert result == {"id": "abc123", "name": "Test"}
 
 
+EXPECTED_AUTH = 'OAuth oauth_consumer_key="test-key", oauth_token="test-token"'
+
+
 @pytest.mark.asyncio
-async def test_get_auth_params_sent(httpx_mock):
+@pytest.mark.parametrize(
+    "call",
+    [
+        lambda c: c.get("/members/me", params={"fields": "id"}),
+        lambda c: c.post("/cards", params={"name": "x"}),
+        lambda c: c.put("/cards/c1", params={"name": "x"}),
+        lambda c: c.delete("/cards/c1"),
+        lambda c: c.post_multipart("/cards/c1/attachments", files={"file": ("a.txt", b"hi")}),
+    ],
+    ids=["get", "post", "put", "delete", "post_multipart"],
+)
+async def test_credentials_only_in_header(httpx_mock, call):
     httpx_mock.add_response(json={})
-    client = TrelloClient()
-    await client.get("/members/me")
+    await call(TrelloClient())
     request = httpx_mock.get_request()
-    assert "key=test-key" in str(request.url)
-    assert "token=test-token" in str(request.url)
+    assert request.headers["Authorization"] == EXPECTED_AUTH
+    assert "test-key" not in str(request.url)
+    assert "test-token" not in str(request.url)
+
+
+@pytest.mark.asyncio
+async def test_error_message_has_no_credentials(httpx_mock):
+    httpx_mock.add_response(status_code=404)
+    with pytest.raises(TrelloNotFoundError) as exc_info:
+        await TrelloClient().get("/boards/x")
+    assert "test-key" not in str(exc_info.value)
+    assert "test-token" not in str(exc_info.value)
 
 
 @pytest.mark.asyncio

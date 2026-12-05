@@ -15,16 +15,16 @@ class TrelloClient:
     def __init__(self) -> None:
         config = get_config()
         self._base_url = config.base_url
-        self._auth_params = {"key": config.api_key, "token": config.token}
+        # NOTE: Credentials go in a header, never in the URL, so they cannot leak into URL logs.
+        self._headers = {
+            "Authorization": (
+                f'OAuth oauth_consumer_key="{config.api_key}", '
+                f'oauth_token="{config.token}"'
+            )
+        }
 
     def _url(self, endpoint: str) -> str:
         return f"{self._base_url}/{endpoint.lstrip('/')}"
-
-    def _merge_params(self, params: dict[str, Any] | None) -> dict[str, Any]:
-        merged = dict(self._auth_params)
-        if params:
-            merged.update(params)
-        return merged
 
     @staticmethod
     def _handle_response(resp: httpx.Response) -> Any:
@@ -54,9 +54,9 @@ class TrelloClient:
     async def get(
         self, endpoint: str, params: dict[str, Any] | None = None
     ) -> Any:
-        async with httpx.AsyncClient(timeout=30.0) as http:
+        async with httpx.AsyncClient(timeout=30.0, headers=self._headers) as http:
             resp = await http.get(
-                self._url(endpoint), params=self._merge_params(params)
+                self._url(endpoint), params=params
             )
             return self._handle_response(resp)
 
@@ -66,10 +66,10 @@ class TrelloClient:
         params: dict[str, Any] | None = None,
         json: dict[str, Any] | None = None,
     ) -> Any:
-        async with httpx.AsyncClient(timeout=30.0) as http:
+        async with httpx.AsyncClient(timeout=30.0, headers=self._headers) as http:
             resp = await http.post(
                 self._url(endpoint),
-                params=self._merge_params(params),
+                params=params,
                 json=json,
             )
             return self._handle_response(resp)
@@ -80,10 +80,10 @@ class TrelloClient:
         params: dict[str, Any] | None = None,
         json: dict[str, Any] | None = None,
     ) -> Any:
-        async with httpx.AsyncClient(timeout=30.0) as http:
+        async with httpx.AsyncClient(timeout=30.0, headers=self._headers) as http:
             resp = await http.put(
                 self._url(endpoint),
-                params=self._merge_params(params),
+                params=params,
                 json=json,
             )
             return self._handle_response(resp)
@@ -94,10 +94,10 @@ class TrelloClient:
         params: dict[str, Any] | None = None,
         files: dict[str, Any] | None = None,
     ) -> Any:
-        async with httpx.AsyncClient(timeout=60.0) as http:
+        async with httpx.AsyncClient(timeout=60.0, headers=self._headers) as http:
             resp = await http.post(
                 self._url(endpoint),
-                params=self._merge_params(params),
+                params=params,
                 files=files,
             )
             return self._handle_response(resp)
@@ -105,8 +105,8 @@ class TrelloClient:
     async def delete(
         self, endpoint: str, params: dict[str, Any] | None = None
     ) -> Any:
-        async with httpx.AsyncClient(timeout=30.0) as http:
+        async with httpx.AsyncClient(timeout=30.0, headers=self._headers) as http:
             resp = await http.delete(
-                self._url(endpoint), params=self._merge_params(params)
+                self._url(endpoint), params=params
             )
             return self._handle_response(resp)

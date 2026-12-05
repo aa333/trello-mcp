@@ -1,11 +1,11 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import os
 
 
 @dataclass(frozen=True)
 class TrelloConfig:
-    api_key: str
-    token: str
+    api_key: str = field(repr=False)
+    token: str = field(repr=False)
     base_url: str = "https://api.trello.com/1"
 
     @staticmethod
