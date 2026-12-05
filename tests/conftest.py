@@ -1,6 +1,11 @@
+import os
+
 import pytest
 
 from trello_mcp.config import reset_config
+
+# NOTE: Cleared at import, before test modules import the server and register its tools.
+os.environ.pop("TRELLO_DISABLE_DESTRUCTIVES", None)
 
 
 @pytest.fixture(autouse=True)

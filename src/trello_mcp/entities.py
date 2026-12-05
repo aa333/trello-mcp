@@ -1,9 +1,8 @@
-"""Details of the entity a write tool affected, for structured tool output."""
+"""Details of the entity affected by the write for structured tool output."""
 
 import logging
 from typing import Any, Literal
 
-import httpx
 from pydantic import BaseModel, ConfigDict
 
 from trello_mcp.client import TrelloClient
@@ -54,7 +53,7 @@ async def _get_context(endpoint: str, params: dict[str, Any]) -> dict[str, Any]:
     """GET extra details; a failure gives {} so it never fails the write itself."""
     try:
         return await TrelloClient().get(endpoint, params=params)
-    except (TrelloError, httpx.HTTPError) as exc:
+    except TrelloError as exc:
         logger.warning("Could not load entity details from %s: %s", endpoint, exc)
         return {}
 
@@ -91,8 +90,8 @@ def for_board(board: dict[str, Any]) -> dict[str, Any]:
 
 async def for_board_id(board_id: str) -> dict[str, Any]:
     """Load board details, e.g. before the board is deleted."""
-    board = await _board_ref(board_id)
-    return _entity("board", **board)
+    board = await _get_context(f"/boards/{board_id}", {"fields": "name,url"})
+    return _entity("board", board_id, board.get("name"), board.get("url"))
 
 
 async def for_list(lst: dict[str, Any], board_id: str) -> dict[str, Any]:

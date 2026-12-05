@@ -1,4 +1,5 @@
 from dataclasses import dataclass, field
+from functools import cache
 import os
 
 
@@ -30,8 +31,9 @@ class TrelloConfig:
         return TrelloConfig(api_key=api_key, token=token)
 
 
+@cache
 def destructives_disabled() -> bool:
-    """Return True when TRELLO_DISABLE_DESTRUCTIVES is set to a true value."""
+    """Return True when TRELLO_DISABLE_DESTRUCTIVES is set to a true value; read once per process."""
     # NOTE: Read apart from TrelloConfig, so tool registration does not need credentials.
     value = os.environ.get("TRELLO_DISABLE_DESTRUCTIVES", "")
     return value.strip().lower() in {"1", "true", "yes", "on"}
@@ -48,6 +50,7 @@ def get_config() -> TrelloConfig:
 
 
 def reset_config() -> None:
-    """Reset the cached config (used in tests)."""
+    """Reset the cached config and flags (used in tests)."""
     global _config
     _config = None
+    destructives_disabled.cache_clear()

@@ -120,11 +120,13 @@ async def test_write_tool_entity(httpx_mock, tmp_path, name, arguments, expected
         assert "test-key" not in str(request.url) and "test-token" not in str(request.url)
 
 
-@pytest.mark.parametrize("failure", ["http_500", "network"])
+@pytest.mark.parametrize("failure", ["http_500", "network", "not_json"])
 async def test_entity_falls_back_to_ids_when_details_fail(httpx_mock, failure):
     httpx_mock.add_response(method="PUT", json=CARD)
     if failure == "network":
         httpx_mock.add_exception(httpx.ConnectError("unreachable"), method="GET")
+    elif failure == "not_json":
+        httpx_mock.add_response(method="GET", text="<html>proxy error</html>")
     else:
         httpx_mock.add_response(method="GET", status_code=500)
     result = await call("update_card", {"card_id": "c1", "name": "Card"})
@@ -141,5 +143,10 @@ async def test_failed_write_keeps_error_shape(httpx_mock):
     httpx_mock.add_response(method="POST", status_code=404)
     result = await call("create_card", {"list_id": "missing", "name": "Card"})
     assert result.isError is True
-    assert set(result.structuredContent) == {"error", "status_code"}
-    assert result.structuredContent["status_code"] == 404
+    assert set(result.structuredContent) == {
+        "errorCategory", "isRetryable", "message", "attemptedQuery",
+        "suggestedAlternative", "changeApplied", "statusCode", "retryAfter",
+    }
+    assert result.structuredContent["errorCategory"] == "NOT_FOUND"
+    assert result.structuredContent["changeApplied"] == "no"
+    assert result.structuredContent["attemptedQuery"] == "create_card list_id=missing name=Card description= position=bottom"

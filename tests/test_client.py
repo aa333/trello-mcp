@@ -78,8 +78,11 @@ async def test_get_429(httpx_mock):
 async def test_get_500(httpx_mock):
     httpx_mock.add_response(status_code=500, text="Internal Server Error")
     client = TrelloClient()
-    with pytest.raises(TrelloError, match="500"):
+    with pytest.raises(TrelloError) as exc_info:
         await client.get("/boards/x")
+    assert exc_info.value.status_code == 500
+    assert exc_info.value.category == "SERVER_ERROR"
+    assert exc_info.value.retryable is True
 
 
 @pytest.mark.asyncio
