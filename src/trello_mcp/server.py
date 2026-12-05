@@ -31,10 +31,20 @@ def _error(exc: TrelloError) -> types.CallToolResult:
     )
 
 
+def _tool(*, read_only: bool, destructive: bool = False):
+    """Register a tool with MCP behavior annotations."""
+    annotations = types.ToolAnnotations(
+        readOnlyHint=read_only,
+        # NOTE: The spec default for destructiveHint is true, so writes set it explicitly.
+        destructiveHint=None if read_only else destructive,
+    )
+    return mcp.tool(annotations=annotations)
+
+
 # ── Boards ───────────────────────────────────────────────────────────────────
 
 
-@mcp.tool()
+@_tool(read_only=True)
 async def list_my_boards() -> types.CallToolResult:
     """List all boards for the authenticated Trello user."""
     try:
@@ -44,7 +54,7 @@ async def list_my_boards() -> types.CallToolResult:
         return _error(exc)
 
 
-@mcp.tool()
+@_tool(read_only=False, destructive=False)
 async def create_board(
     name: Annotated[str, "Name for the new board"],
     description: Annotated[str, "Board description"] = "",
@@ -58,7 +68,7 @@ async def create_board(
         return _error(exc)
 
 
-@mcp.tool()
+@_tool(read_only=False, destructive=True)
 async def delete_board(
     board_id: Annotated[str, "The ID of the board to delete"],
 ) -> types.CallToolResult:
@@ -70,7 +80,7 @@ async def delete_board(
         return _error(exc)
 
 
-@mcp.tool()
+@_tool(read_only=True)
 async def get_board(
     board_id: Annotated[str, "The ID of the board"],
 ) -> types.CallToolResult:
@@ -85,7 +95,7 @@ async def get_board(
 # ── Lists ────────────────────────────────────────────────────────────────────
 
 
-@mcp.tool()
+@_tool(read_only=True)
 async def get_board_lists(
     board_id: Annotated[str, "The ID of the board"],
 ) -> types.CallToolResult:
@@ -97,7 +107,7 @@ async def get_board_lists(
         return _error(exc)
 
 
-@mcp.tool()
+@_tool(read_only=False, destructive=False)
 async def create_list(
     board_id: Annotated[str, "The ID of the board"],
     name: Annotated[str, "Name for the new list"],
@@ -114,7 +124,7 @@ async def create_list(
 # ── Cards ────────────────────────────────────────────────────────────────────
 
 
-@mcp.tool()
+@_tool(read_only=True)
 async def get_list_cards(
     list_id: Annotated[str, "The ID of the list"],
 ) -> types.CallToolResult:
@@ -126,7 +136,7 @@ async def get_list_cards(
         return _error(exc)
 
 
-@mcp.tool()
+@_tool(read_only=True)
 async def get_board_cards(
     board_id: Annotated[str, "The ID of the board"],
 ) -> types.CallToolResult:
@@ -138,7 +148,7 @@ async def get_board_cards(
         return _error(exc)
 
 
-@mcp.tool()
+@_tool(read_only=True)
 async def get_card(
     card_id: Annotated[str, "The ID of the card"],
 ) -> types.CallToolResult:
@@ -150,7 +160,7 @@ async def get_card(
         return _error(exc)
 
 
-@mcp.tool()
+@_tool(read_only=False, destructive=False)
 async def create_card(
     list_id: Annotated[str, "The ID of the list to add the card to"],
     name: Annotated[str, "Card title"],
@@ -170,7 +180,7 @@ async def create_card(
         return _error(exc)
 
 
-@mcp.tool()
+@_tool(read_only=False, destructive=True)
 async def update_card(
     card_id: Annotated[str, "The ID of the card to update"],
     name: Annotated[str | None, "New card title"] = None,
@@ -204,7 +214,7 @@ async def update_card(
         return _error(exc)
 
 
-@mcp.tool()
+@_tool(read_only=False, destructive=False)
 async def move_card(
     card_id: Annotated[str, "The ID of the card to move"],
     list_id: Annotated[str, "The ID of the destination list"],
@@ -218,7 +228,7 @@ async def move_card(
         return _error(exc)
 
 
-@mcp.tool()
+@_tool(read_only=False, destructive=True)
 async def archive_card(
     card_id: Annotated[str, "The ID of the card to archive"],
 ) -> types.CallToolResult:
@@ -230,7 +240,7 @@ async def archive_card(
         return _error(exc)
 
 
-@mcp.tool()
+@_tool(read_only=True)
 async def get_card_comments(
     card_id: Annotated[str, "The ID of the card"],
 ) -> types.CallToolResult:
@@ -242,7 +252,7 @@ async def get_card_comments(
         return _error(exc)
 
 
-@mcp.tool()
+@_tool(read_only=False, destructive=False)
 async def add_card_comment(
     card_id: Annotated[str, "The ID of the card"],
     text: Annotated[str, "The comment text"],
@@ -255,7 +265,7 @@ async def add_card_comment(
         return _error(exc)
 
 
-@mcp.tool()
+@_tool(read_only=True)
 async def get_card_history(
     card_id: Annotated[str, "The ID of the card"],
     filter: Annotated[str, "Action type filter (e.g. all, updateCard, commentCard, addMemberToCard, removeMemberFromCard, addLabelToCard, removeLabelFromCard, addAttachmentToCard)"] = "all",
@@ -272,7 +282,7 @@ async def get_card_history(
 # ── Attachments ─────────────────────────────────────────────────────────────
 
 
-@mcp.tool()
+@_tool(read_only=True)
 async def get_card_attachments(
     card_id: Annotated[str, "The ID of the card"],
 ) -> types.CallToolResult:
@@ -284,7 +294,7 @@ async def get_card_attachments(
         return _error(exc)
 
 
-@mcp.tool()
+@_tool(read_only=False, destructive=False)
 async def add_card_attachment(
     card_id: Annotated[str, "The ID of the card"],
     file_path: Annotated[str, "Absolute path to the file to upload"],
@@ -298,7 +308,7 @@ async def add_card_attachment(
         return _error(exc)
 
 
-@mcp.tool()
+@_tool(read_only=False, destructive=False)
 async def add_card_url_attachment(
     card_id: Annotated[str, "The ID of the card"],
     url: Annotated[str, "The URL to attach"],
@@ -312,7 +322,7 @@ async def add_card_url_attachment(
         return _error(exc)
 
 
-@mcp.tool()
+@_tool(read_only=False, destructive=True)
 async def delete_card_attachment(
     card_id: Annotated[str, "The ID of the card"],
     attachment_id: Annotated[str, "The ID of the attachment to delete"],
@@ -328,7 +338,7 @@ async def delete_card_attachment(
 # ── Labels ───────────────────────────────────────────────────────────────────
 
 
-@mcp.tool()
+@_tool(read_only=True)
 async def get_board_labels(
     board_id: Annotated[str, "The ID of the board"],
 ) -> types.CallToolResult:
@@ -340,7 +350,7 @@ async def get_board_labels(
         return _error(exc)
 
 
-@mcp.tool()
+@_tool(read_only=False, destructive=False)
 async def create_label(
     board_id: Annotated[str, "The ID of the board"],
     name: Annotated[str, "Label name"],
@@ -360,7 +370,7 @@ async def create_label(
 # ── Checklists ───────────────────────────────────────────────────────────────
 
 
-@mcp.tool()
+@_tool(read_only=True)
 async def get_card_checklists(
     card_id: Annotated[str, "The ID of the card"],
 ) -> types.CallToolResult:
@@ -372,7 +382,7 @@ async def get_card_checklists(
         return _error(exc)
 
 
-@mcp.tool()
+@_tool(read_only=True)
 async def get_checklist(
     checklist_id: Annotated[str, "The ID of the checklist"],
 ) -> types.CallToolResult:
@@ -384,7 +394,7 @@ async def get_checklist(
         return _error(exc)
 
 
-@mcp.tool()
+@_tool(read_only=False, destructive=False)
 async def create_checklist(
     card_id: Annotated[str, "The ID of the card"],
     name: Annotated[str, "Checklist name"],
@@ -397,7 +407,7 @@ async def create_checklist(
         return _error(exc)
 
 
-@mcp.tool()
+@_tool(read_only=False, destructive=False)
 async def add_checklist_item(
     checklist_id: Annotated[str, "The ID of the checklist"],
     name: Annotated[str, "Item text"],
@@ -414,7 +424,7 @@ async def add_checklist_item(
 # ── Members ──────────────────────────────────────────────────────────────────
 
 
-@mcp.tool()
+@_tool(read_only=True)
 async def get_me() -> types.CallToolResult:
     """Get the authenticated Trello member's profile."""
     try:
@@ -427,7 +437,7 @@ async def get_me() -> types.CallToolResult:
 # ── Search ───────────────────────────────────────────────────────────────────
 
 
-@mcp.tool()
+@_tool(read_only=True)
 async def search_trello(
     query: Annotated[str, "Search query string"],
     model_types: Annotated[str, "Comma-separated types to search: cards, boards"] = "cards,boards",
